@@ -112,3 +112,8 @@ v4.1 (stability)
 - Music keeps playing from side angles (visibility threshold lowered, tracking drops bridged for 1 s).
 - Glass held exactly upright (90 degrees to the coaster); lean removed.
 - Recipe card has a minimise (-) / maximise (+) button so the video can show full.
+
+v4.9 - Recipe card restyle
+- Recipe card now matches the coaster theme: navy header (RECIPE kicker in yellow, product name in white condensed caps), cream body, yellow rule, amount in bold navy with ingredient name, dashed row separators, italic method line with yellow accent.
+- Minimise button: 30px yellow circle with navy chevron, vertically centred and right-aligned in the header; chevron flips when minimised.
+- Nothing else changed (tracking, music, glass, logo, top view untouched).

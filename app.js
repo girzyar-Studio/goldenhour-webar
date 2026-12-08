@@ -5,7 +5,7 @@ const start=document.querySelector('#start'), replay=document.querySelector('#re
 // v3.1m: background music only (client's SUMMER IS BLONDE theme). Nothing else changed.
 // v4.0: three products share one engine. Each has its own side video, soundtrack (theme + ice/pour/soda effects mixed to that video's timeline) and tracking target (index in targets.mind).
 // 0 = Pineapple cocktail (the original coaster, has the top-view video); 1 = T-Blonde and 2 = B-Tamarin (dummy targets until the client supplies the real images; no top-view video supplied).
-// v4.8: optional product lock. Link a coaster's QR code to ?p=golden, ?p=b or ?p=t and only that coaster is looked for, so look-alike coasters can never be mixed up. Without ?p= all coasters are recognised (as before).
+// v4.9: optional product lock. Link a coaster's QR code to ?p=golden, ?p=b or ?p=t and only that coaster is looked for, so look-alike coasters can never be mixed up. Without ?p= all coasters are recognised (as before).
 {const pp=(new URLSearchParams(location.search).get('p')||'').toLowerCase();const L={golden:[0,3],gh:[0,3],g:[0,3],b:[2],btamarin:[2],t:[1],tblonde:[1]}[pp];if(L)globalThis.JWB_ALLOWED=L;}
 const PRODUCTS=[
  {name:'Pineapple cocktail',video:'drink.mp4',audio:'audio/soundtrack.mp3',top:'top.mp4',gin:[1.3,2.0]},
@@ -27,27 +27,36 @@ const debug=document.querySelector('#debug'); debug.hidden=!new URLSearchParams(
 const ar=new MindARThree({container:document.querySelector('#ar'),imageTargetSrc:'targets.mind',maxTrack:1,filterMinCF:.001,filterBeta:1000,warmupTolerance:3,missTolerance:parseInt(new URLSearchParams(location.search).get('miss')||'1'),uiLoading:'no',uiScanning:'no',uiError:'no'});
 ar.renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 // targets in targets.mind: 0 original coaster, 1 T-Blonde coaster, 2 B-Tamarin coaster, 3 new Golden Hour coaster (same product as 0)
-// v4.8: recipe text from the client's feedback PDF. Each ingredient appears at the moment it is poured (video seconds); shown only while the coaster is tracked.
+// v4.9: recipe text from the client's feedback PDF. Each ingredient appears at the moment it is poured (video seconds); shown only while the coaster is tracked.
 const RECIPES=[
  {title:'The Golden Hour',lines:[[4,'60 ml Johnnie Walker Blonde'],[8,'20 ml lemon juice'],[12,'30 ml simple syrup'],[16,'70 ml pineapple juice'],[20,'Grapefruit soda, to top']],how:'Shake the Blonde, lemon, syrup and pineapple with ice. Pour over fresh ice. Top with grapefruit soda.',howAt:24.5},
  {title:'B-Tamarin',lines:[[5,'60 ml Johnnie Walker Blonde'],[9.5,'35 ml tamarind syrup'],[14,'20 ml lemon juice'],[18.5,'Cucumber tonic, to top']],how:'Shake the Blonde, tamarind syrup and lemon with ice. Pour over fresh ice. Top with cucumber tonic.',howAt:29},
  {title:'T-Blonde',lines:[[4.5,'60 ml Johnnie Walker Blonde'],[9,'60 ml vanilla tea (chilled)'],[14,'30 ml simple syrup'],[19,'Classic tonic, to top']],how:'Fill a glass with ice. Add the Blonde, vanilla tea and syrup, stir. Top with classic tonic.',howAt:30}];
 const PRODUCT_RECIPE=[0,2,1]; // PRODUCTS order: Pineapple/Golden Hour, T-Blonde, B-Tamarin -> RECIPES index
-const recipeEl=document.createElement('div');recipeEl.style.cssText='position:fixed;z-index:9;top:14px;left:12px;max-width:58%;background:#14243acc;border-left:3px solid #f5c518;border-radius:10px;padding:8px 10px 9px 12px;font:13px/1.35 system-ui;color:#fff;opacity:0;transition:opacity .35s;pointer-events:none';
-const recipeHead=document.createElement('div');recipeHead.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px';
-const recipeTitle=document.createElement('b');recipeTitle.style.cssText='color:#f5c518;font-size:14px';
-const recipeBtn=document.createElement('button');recipeBtn.setAttribute('aria-label','Minimise or maximise recipe');recipeBtn.style.cssText='pointer-events:auto;border:0;background:#ffffff26;color:#fff;border-radius:50%;width:26px;height:26px;font:16px/1 system-ui;cursor:pointer;flex:none';
-const recipeBody=document.createElement('div');
-let recipeMin=false;function applyMin(){recipeBody.style.display=recipeMin?'none':'block';recipeBtn.textContent=recipeMin?'+':'\u2212';}
+// v4.9 recipe card: styled to match the coaster (Johnnie Walker Blonde yellow / navy / white condensed type)
+const recipeStyle=document.createElement('style');recipeStyle.textContent='@keyframes rcIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}.rc-row{animation:rcIn .35s ease both}';document.head.appendChild(recipeStyle);
+const RC_FONT='"Oswald","Bebas Neue","Roboto Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif';
+const recipeEl=document.createElement('div');recipeEl.style.cssText='position:fixed;z-index:9;top:14px;left:12px;width:min(300px,78vw);border-radius:14px;overflow:hidden;box-shadow:0 6px 18px #0006;font:13px/1.35 '+RC_FONT+';color:#10213f;opacity:0;transition:opacity .35s;pointer-events:none';
+const recipeHead=document.createElement('div');recipeHead.style.cssText='display:flex;align-items:center;gap:10px;background:#12307a;padding:9px 10px 9px 14px';
+const recipeHeadText=document.createElement('div');recipeHeadText.style.cssText='flex:1;min-width:0';
+const recipeKicker=document.createElement('div');recipeKicker.textContent='RECIPE';recipeKicker.style.cssText='color:#ffcb05;font-size:10px;letter-spacing:.22em;font-weight:600;line-height:1.1';
+const recipeTitle=document.createElement('div');recipeTitle.style.cssText='color:#fff;font-size:19px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+recipeHeadText.append(recipeKicker,recipeTitle);
+const recipeBtn=document.createElement('button');recipeBtn.setAttribute('aria-label','Minimise or maximise recipe');recipeBtn.style.cssText='pointer-events:auto;flex:none;display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:#ffcb05;cursor:pointer;-webkit-tap-highlight-color:transparent';
+recipeBtn.innerHTML='<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#12307a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .25s"><path d="M2.5 5 7 9.5 11.5 5"/></svg>';
+const recipeBody=document.createElement('div');recipeBody.style.cssText='background:#fffdf3;border-top:3px solid #ffcb05;padding:6px 14px 10px';
+let recipeMin=false;function applyMin(){recipeBody.style.display=recipeMin?'none':'block';recipeBtn.firstChild.style.transform=recipeMin?'rotate(180deg)':'none';}
 recipeBtn.onclick=()=>{recipeMin=!recipeMin;applyMin();};applyMin();
-recipeHead.append(recipeTitle,recipeBtn);recipeEl.append(recipeHead,recipeBody);document.body.appendChild(recipeEl);
+recipeHead.append(recipeHeadText,recipeBtn);recipeEl.append(recipeHead,recipeBody);document.body.appendChild(recipeEl);
+function rcRow(txt){let amt='',name=txt,m;if(m=/^(\d+\s?ml)\s+(.*)$/i.exec(txt)){amt=m[1].toUpperCase();name=m[2];}else if(m=/^(.*?),\s*to top$/i.exec(txt)){amt='TOP UP';name=m[1];}
+ return '<div class="rc-row" style="display:flex;align-items:baseline;gap:10px;padding:5px 0;border-bottom:1px dashed #12307a33"><span style="flex:none;min-width:58px;color:#12307a;font-weight:700;font-size:14px;letter-spacing:.04em">'+amt+'</span><span style="font-size:14px;letter-spacing:.01em">'+name+'</span></div>';}
 function updateRecipe(t,show){const R=RECIPES[PRODUCT_RECIPE[prodIdx]];let h='';let n=0;
- for(const [at,txt] of R.lines)if(t>=at){h+='<div>\u2022 '+txt+'</div>';n++;}
- if(t>=R.howAt)h+='<div style="margin-top:5px;font-size:12px;opacity:.9">'+R.how+'</div>';
+ for(const [at,txt] of R.lines)if(t>=at){h+=rcRow(txt);n++;}
+ if(t>=R.howAt)h+='<div class="rc-row" style="margin-top:8px;padding-left:9px;border-left:3px solid #ffcb05;font:italic 12px/1.4 system-ui,sans-serif;color:#3b4560">'+R.how+'</div>';
  const key=PRODUCT_RECIPE[prodIdx]+':'+n+':'+(t>=R.howAt);if(key!==recipeKey){recipeKey=key;recipeTitle.textContent=R.title;recipeBody.innerHTML=h;}
  const on=show&&n>0;recipeEl.style.opacity=on?1:0;recipeBtn.style.pointerEvents=on?'auto':'none';}
 let recipeKey='',vReady=true;
-// v4.8 music gate: the soundtrack plays ONLY while the drink is actually visible (coaster tracked and the glass or top view facing the camera). It stops 0.35 s after the drink disappears (brief tracking blips are bridged) and resumes in sync when it returns.
+// v4.9 music gate: the soundtrack plays ONLY while the drink is actually visible (coaster tracked and the glass or top view facing the camera). It stops 0.35 s after the drink disappears (brief tracking blips are bridged) and resumes in sync when it returns.
 let musicOffSince=0;
 function musicGate(pi){const now=performance.now(),vis=tracked&&pi&&(pi.viewFactor>.04||topBlend>.3);
  if(vis){musicOffSince=0;if(music.paused&&!document.hidden)playMusic();}
@@ -80,7 +89,7 @@ const topMat=new THREE.ShaderMaterial({uniforms:{map:{value:topTex},fade:{value:
  fragmentShader:`uniform sampler2D map;uniform float fade;varying vec2 vUv;void main(){vec2 p=vUv*2.-1.;float d=length(p);float a=smoothstep(.985,.93,d);gl_FragColor=vec4(texture2D(map,vec2(.5)+p*.4766).rgb,a*fade);}`});
 const topMesh=new THREE.Mesh(new THREE.PlaneGeometry(TOP_R*2,TOP_R*2),topMat);topMesh.position.z=.006;topMesh.renderOrder=2;anchor.group.add(topMesh);
 // top video follows the side video: pour starts with the liquid (4.5 s), slowed to match the fill, then loops its swirl.
-// v4.8: T-Blonde / B-Tamarin top videos follow their own side video through a keyframe map [side-video time, top-video time]; after the last key the top video holds its final frame.
+// v4.9: T-Blonde / B-Tamarin top videos follow their own side video through a keyframe map [side-video time, top-video time]; after the last key the top video holds its final frame.
 const mapAt=(m,t)=>{if(t<=m[0][0])return m[0][1];for(let i=1;i<m.length;i++)if(t<=m[i][0]){const a=m[i-1],b=m[i];return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0]);}return m[m.length-1][1];};
 const mapRate=(m,t)=>{for(let i=1;i<m.length;i++)if(t<=m[i][0]){const a=m[i-1],b=m[i];return Math.max(.1,(b[1]-a[1])/(b[0]-a[0]));}return .1;};
 const topAt=t=>prod.topMap?mapAt(prod.topMap,t):(t<4.5?0:(t<24.5?(t-4.5)*.4:8+((t-24.5)%7))),topRate=t=>prod.topMap?mapRate(prod.topMap,t):(t<24.5?.4:1);
@@ -108,12 +117,12 @@ function topFrame(){
   else{let dd=target-yaw;dd=Math.atan2(Math.sin(dd),Math.cos(dd));const conf=smooth01(.2,.45,h/pi.distance),dead=.12;
    if(Math.abs(dd)>dead)yaw+=(dd-Math.sign(dd)*dead)*Math.min(1,dt/.45)*conf;}
   // lean: tilt the card back toward the viewer as the phone looks down, so it never collapses into a thin panel (apparent height >= ~0.8). Smoothed.
-  const leanT=0;lean+=(leanT-lean)*Math.min(1,dt/.35); // v4.8: glass stays upright (client: straighten glass); only a few degrees of lean when nearly top-down
+  const leanT=0;lean+=(leanT-lean)*Math.min(1,dt/.35); // v4.9: glass stays upright (client: straighten glass); only a few degrees of lean when nearly top-down
   quad.rotation.set(Math.PI/2-lean,0,yaw);}
- const side=1-topBlend;material.uniforms.fade.value=vReady?side:0;logoMat.uniforms.fade.value=1;logoMat.uniforms.gin.value=1; /* v4.8: logo is ALWAYS visible while the coaster is tracked (all products, any time, side or top view) */ // logo is part of the glass: whole logo appears with the glass (video 1.3-2.0 s) and never breaks while it fills
+ const side=1-topBlend;material.uniforms.fade.value=vReady?side:0;logoMat.uniforms.fade.value=1;logoMat.uniforms.gin.value=1; /* v4.9: logo is ALWAYS visible while the coaster is tracked (all products, any time, side or top view) */ // logo is part of the glass: whole logo appears with the glass (video 1.3-2.0 s) and never breaks while it fills
  updateRecipe(t,tracked);
  const topIn=topBlend*smooth01(4.2,5,t);topMat.uniforms.fade.value=topIn;
- if(!music.paused){const dm=t-music.currentTime,ad=Math.abs(dm);if(ad>.6)try{music.currentTime=t;}catch{}else{const r=ad>.08?1+Math.max(-.04,Math.min(.04,dm*.2)):1;if(Math.abs(music.playbackRate-r)>.005)music.playbackRate=r;}} // v4.8: no hard seeks for small drift (they made the music glitch); nudge the speed instead
+ if(!music.paused){const dm=t-music.currentTime,ad=Math.abs(dm);if(ad>.6)try{music.currentTime=t;}catch{}else{const r=ad>.08?1+Math.max(-.04,Math.min(.04,dm*.2)):1;if(Math.abs(music.playbackRate-r)>.005)music.playbackRate=r;}} // v4.9: no hard seeks for small drift (they made the music glitch); nudge the speed instead
  if(topIn>.02){const want=topAt(t);
   if(!topOn){topOn=true;try{topVid.currentTime=want;}catch{}}
   if(topHold(t)){if(!topVid.paused)topVid.pause();if(Math.abs(topVid.currentTime-want)>.05)try{topVid.currentTime=want;}catch{}}
@@ -141,7 +150,7 @@ function selectProduct(pi,ai){ // switch the shared glass/logo/top meshes, video
  anchor=anchors[ai];anchor.group.add(quad);anchor.group.add(topMesh);
  if(pi===prodIdx)return false;
  prodIdx=pi;prod=PRODUCTS[pi];music.pause();music=musics[pi];
- vReady=false;{const mine=prod.video,ok=()=>{if(prod.video===mine&&video.currentSrc.endsWith(mine.split('/').pop()))vReady=true;};video.addEventListener('loadeddata',ok,{once:true});} // v4.8: never show the previous product's video frames while the new one is still loading
+ vReady=false;{const mine=prod.video,ok=()=>{if(prod.video===mine&&video.currentSrc.endsWith(mine.split('/').pop()))vReady=true;};video.addEventListener('loadeddata',ok,{once:true});} // v4.9: never show the previous product's video frames while the new one is still loading
  video.src=prod.video;video.load();try{video.currentTime=0;}catch{}
  topOn=false;try{topVid.pause();}catch{}topVid.src=prod.top;topVid.load();
  try{music.currentTime=0;}catch{}return true;}
